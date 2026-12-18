@@ -7,6 +7,22 @@
  * true-black, pill buttons, generous whitespace.
  * ============================================================ */
 
+/* Self-hosted variable fonts (SIL OFL, see fonts/OFL-*.txt) */
+@font-face {
+  font-family: "Inter";
+  src: url("fonts/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter Tight";
+  src: url("fonts/inter-tight.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --bg:           #fbfbfd;
   --bg-gray:      #f5f5f7;
@@ -676,6 +692,67 @@ section.lessons {
 .footer-contact:hover { color: var(--text); text-decoration: underline; }
 .footer-meta { margin-left: auto; white-space: pre; }
 @media (max-width: 560px) { .footer-meta { margin-left: 0; white-space: normal; } }
+
+
+/* ============================================================
+ * Analytics consent bar + footer "Cookie settings" link
+ * ============================================================ */
+.consent {
+  position: fixed;
+  z-index: 700;
+  /* centred with margins, not a transform: the entrance animation
+     animates transform and would override it */
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  bottom: 1rem;
+  width: min(760px, calc(100% - 2rem));
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  padding: 1rem 1rem 1rem 1.3rem;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border: 1px solid var(--rule);
+  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.35), 0 2px 6px -2px rgba(0, 0, 0, 0.08);
+  animation: rise 500ms var(--ease) both;
+}
+.consent[hidden] { display: none; }
+.consent-text { font-size: 0.86rem; line-height: 1.45; color: var(--text-soft); }
+.consent-text strong { color: var(--text); font-weight: 600; }
+.consent-actions { flex: none; display: flex; gap: 0.5rem; }
+/* Accept and Decline look identical on purpose: refusing must be as
+   easy as agreeing. */
+.consent-btn {
+  min-width: 6.2rem;
+  padding: 0.6rem 1.1rem;
+  border-radius: 980px;
+  border: 1px solid var(--rule-strong);
+  background: var(--surface-card);
+  color: var(--text);
+  font: 500 0.9rem/1 var(--sans);
+  cursor: pointer;
+  transition: background 160ms, border-color 160ms;
+}
+.consent-btn:hover { background: var(--bg-gray); border-color: rgba(0, 0, 0, 0.32); }
+.consent-btn:focus-visible, .footer-link:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .consent { flex-direction: column; align-items: stretch; gap: 0.8rem; bottom: 0.75rem; }
+  .consent-actions .consent-btn { flex: 1; }
+}
+
+.footer-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--text-soft);
+  cursor: pointer;
+}
+.footer-link:hover { color: var(--text); text-decoration: underline; }
+.footer-link[hidden] { display: none; }
 
 /* ============================================================
  * Scroll reveal (class added by site.js)

@@ -158,12 +158,36 @@ document
     io.observe(el);
   });
 
-/* ---------- Google Analytics (loaded only if site.json carries an ID) ---- */
+/* ---------- Analytics: cookie-free counter + consent-gated GA ------- */
+
+// data/site.json (written by `manage.py publish`) may carry:
+//   goatcounter — GoatCounter site code; cookie-free, so it runs for everyone
+//   ga_id       — GA4 Measurement ID; sets cookies, so it loads only after
+//                 the visitor accepts in the consent bar.
+// The choice lives in localStorage and can be changed via "Cookie settings".
+
+const CONSENT_KEY = "ww-analytics-consent"; // "granted" | "denied"
+
+function readConsent() {
+  try { return localStorage.getItem(CONSENT_KEY); } catch { return null; }
+}
+function writeConsent(value) {
+  try { localStorage.setItem(CONSENT_KEY, value); } catch { /* private mode */ }
+}
+
+function loadCounter(code) {
+  if (!code || !/^[a-z0-9-]+$/.test(code)) return;
+  const s = document.createElement("script");
+  s.async = true;
+  s.dataset.goatcounter = `https://${code}.goatcounter.com/count`;
+  s.src = "https://gc.zgo.at/count.js";
+  document.head.appendChild(s);
+}
 
 function loadGA(measurementId) {
-  if (!measurementId || /[^A-Za-z0-9-]/.test(measurementId)) return;
   if (window.__ga_loaded) return;
   window.__ga_loaded = true;
+  window[`ga-disable-${measurementId}`] = false;
 
   const s = document.createElement("script");
   s.async = true;
@@ -176,9 +200,54 @@ function loadGA(measurementId) {
   window.gtag("config", measurementId, { anonymize_ip: true });
 }
 
+// Withdrawn consent: stop GA in this tab and clear the cookies it set.
+function disableGA(measurementId) {
+  window[`ga-disable-${measurementId}`] = true;
+  const host = location.hostname;
+  const domains = [host, "." + host, "." + host.split(".").slice(-2).join(".")];
+  for (const c of document.cookie.split(";")) {
+    const name = c.split("=")[0].trim();
+    if (!/^_ga/.test(name)) continue;
+    for (const d of domains) {
+      document.cookie = `${name}=; Max-Age=0; path=/; domain=${d}`;
+    }
+    document.cookie = `${name}=; Max-Age=0; path=/`;
+  }
+}
+
+function wireConsent(measurementId) {
+  const bar = document.getElementById("consent");
+  const settings = document.getElementById("consent-open");
+  if (!bar || !settings) return;
+
+  const show = () => { bar.hidden = false; };
+  const hide = () => { bar.hidden = true; };
+
+  settings.hidden = false;
+  settings.addEventListener("click", show);
+
+  bar.querySelectorAll("[data-consent]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      const choice = btn.dataset.consent;
+      writeConsent(choice);
+      if (choice === "granted") loadGA(measurementId);
+      else disableGA(measurementId);
+      hide();
+    }),
+  );
+
+  const stored = readConsent();
+  if (stored === "granted") loadGA(measurementId);
+  else if (stored !== "denied") show();
+}
+
 fetch("data/site.json")
   .then((r) => (r.ok ? r.json() : null))
-  .then((meta) => loadGA(meta?.ga_id || ""))
+  .then((meta) => {
+    loadCounter((meta?.goatcounter || "").trim());
+    const ga = (meta?.ga_id || "").trim();
+    if (ga && /^[A-Za-z0-9-]+$/.test(ga)) wireConsent(ga);
+  })
   .catch(() => {});
 
 // Build stamp written by scripts/publish_site.sh — drives the footer date.

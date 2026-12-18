@@ -24,9 +24,24 @@ if (tg) {
   }
 })();
 
-// Google Analytics (loaded only if site.json carries an ID).
-// Same Measurement ID as the apex page — GA4 will report /m/ as its
-// own page_path so we can see mini-app traffic separately.
+// Analytics. The cookie-free counter (GoatCounter) always runs. Google
+// Analytics sets cookies, so it loads only if the visitor already accepted
+// it on the main page (same origin, same localStorage key). The mini-app
+// shows no consent bar of its own, so without that choice GA stays off.
+function analyticsConsented() {
+  try { return localStorage.getItem("ww-analytics-consent") === "granted"; }
+  catch { return false; }
+}
+
+function loadCounter(code) {
+  if (!code || !/^[a-z0-9-]+$/.test(code)) return;
+  const s = document.createElement("script");
+  s.async = true;
+  s.dataset.goatcounter = `https://${code}.goatcounter.com/count`;
+  s.src = "https://gc.zgo.at/count.js";
+  document.head.appendChild(s);
+}
+
 function loadGA(id) {
   if (!id || /[^A-Za-z0-9-]/.test(id)) return;
   if (window.__ga_loaded) return;
@@ -43,7 +58,10 @@ function loadGA(id) {
 
 fetch("/data/site.json")
   .then((r) => (r.ok ? r.json() : null))
-  .then((meta) => loadGA(meta?.ga_id || ""))
+  .then((meta) => {
+    loadCounter((meta?.goatcounter || "").trim());
+    if (analyticsConsented()) loadGA(meta?.ga_id || "");
+  })
   .catch(() => {});
 
 const AMSTERDAM = [4.895168, 52.370216]; // [lon, lat]
